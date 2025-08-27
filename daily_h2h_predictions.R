@@ -96,7 +96,6 @@ get_pitcher_stats_for_game <- function(player_id, date_now= as.character(Sys.Dat
   
   # Combine all stats up until the given game
   # Example: Summing inningsPitched, strikeOuts, etc.
-  # You may want to select only relevant columns
   summarized <- game_logs %>% 
     summarise(
       games = n(),
@@ -132,14 +131,6 @@ get_pitcher_stats_for_game <- function(player_id, date_now= as.character(Sys.Dat
                          "%7C&hfSit=&hfOuts=&opponent=&pitcher_throws=&batter_stands=&hfSA=&player_type=pitcher&hfInfield=&team=&position=&hfOutfield=&hfRO=&home_road=&pitchers_lookup%5B%5D=",
                          player_id, "&game_date_gt=", min_date, "&game_date_lt=", max_date, 
                          "&hfFlag=&hfPull=&metric_1=&hfInn=&min_pitches=0&min_results=0&group_by=name&sort_col=pitches&player_event_sort=h_launch_speed&sort_order=desc&min_abs=0&type=details")
-  #d_req_func <- function(url) {
-  #  request(url) |>
-  #    req_throttle(55/60) |>
-  #    req_progress() 
-  #}
-  #
-  #r1_reqs <- lapply(advanced_url, d_req_func)
-  #r1_req <- Filter(Negate(is.null), r1_reqs)
   
   advanced_res <- GET(advanced_url)
   advanced_content <- content(advanced_res, "text", encoding = "UTF-8")
@@ -211,7 +202,6 @@ get_pitcher_stats_until_game <- function(player_id, date_now= as.character(Sys.D
   
   # Combine all stats up until the given game
   # Example: Summing inningsPitched, strikeOuts, etc.
-  # You may want to select only relevant columns
   summarized <- game_logs %>% 
     summarise(
       games = n(),
@@ -247,15 +237,7 @@ get_pitcher_stats_until_game <- function(player_id, date_now= as.character(Sys.D
                          "%7C&hfSit=&hfOuts=&opponent=&pitcher_throws=&batter_stands=&hfSA=&player_type=pitcher&hfInfield=&team=&position=&hfOutfield=&hfRO=&home_road=&pitchers_lookup%5B%5D=",
                          player_id, "&game_date_gt=", min_date, "&game_date_lt=", max_date, 
                          "&hfFlag=&hfPull=&metric_1=&hfInn=&min_pitches=0&min_results=0&group_by=name&sort_col=pitches&player_event_sort=h_launch_speed&sort_order=desc&min_abs=0&type=details")
-  #d_req_func <- function(url) {
-  #  request(url) |>
-  #    req_throttle(55/60) |>
-  #    req_progress() 
-  #}
-  #
-  #r1_reqs <- lapply(advanced_url, d_req_func)
-  #r1_req <- Filter(Negate(is.null), r1_reqs)
-  
+
   advanced_res <- GET(advanced_url)
   advanced_content <- content(advanced_res, "text", encoding = "UTF-8")
   advanced_data <- read.csv(text = advanced_content, stringsAsFactors = FALSE)
@@ -303,16 +285,6 @@ get_pitcher_stats_until_game <- function(player_id, date_now= as.character(Sys.D
   
   return(xx)
 }
-
-# Example usage:
-#player_id <- "605151"  # Example: Jacob deGrom
-#game_pk <- "632891"
-#season <- "2025"
-#get_pitcher_stats_until_game(player_id, game_pk, season)
-
-#%>%
-#mutate(gameDate = as.POSIXct(gameDate, format = "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")) %>%
-#mutate(gameDate = format(gameDate, "%Y-%m-%d %H"))
 
 # Create the "away" team dataframe
 away_df_25 <- flattened_s25 %>%
@@ -412,24 +384,6 @@ bets <- check_25 %>%
          away_pitcher_id=ifelse(is.na(away_pitcher_id), 547179, away_pitcher_id),
          home_pitcher_id = ifelse(is.na(home_pitcher_id), 547179, home_pitcher_id))
 
-#safe_get_stats <- purrr::safely(get_pitcher_stats_until_game)
-#
-#home_pitchers <- furrr::future_map2(
-#       check_25$home_pitcher_id,
-#       as.Date(check_25$gameDate),
-#       ~ safe_get_stats(.x, .y, season = 2025),
-#       .progress = TRUE
-#   ) %>% 
-#       map("result") %>%
-#       bind_rows() %>%
-#       rename_with(~ paste0("home_", .))
-
-#home_pitchers <- furrr::future_map2(
-#  check_25$home_pitcher_id,
-#  as.Date(check_25$gameDate),
-#  ~ get_pitcher_stats_until_game(.x, .y, season = 2025), .progress = TRUE
-#)  %>% bind_rows() %>%
-#  rename_with(~ paste0("home_", .))
 
 pid_n <- bets$away_pitcher_id %>% unique() %>% as.list()
 
@@ -455,15 +409,6 @@ home_pitchers_today <- map(
 ) %>% 
   bind_rows() %>%
   rename_with(~ paste0("home_", .)) %>% unique()
-
-
-#fin_df <- check_25 %>%
-#  dplyr::select(gamePk, gameDate, teams_home_team_name,teams_away_team_name, home_win_calc, away_win_calc, home_h2h, away_h2h,
-#                home_bet_price, away_bet_price, home_pitcher, home_pitcher_id, away_pitcher, away_pitcher_id, home_wins,
-#                away_runs_scored, away_runs_allowed, home_runs_scored, home_runs_allowed) %>%
-#  mutate(gameDate = as.POSIXct(gameDate, format = "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")) %>%
-#  mutate(gameDate = format(gameDate, "%Y-%m-%d %H")) 
-
 
 
 b1 <- left_join(bets, away_pitchers_today, c("away_pitcher_id" = "away_player_id")) %>%
@@ -639,7 +584,6 @@ b2 <- cbind(predictions,b1)
 api_key = ##########
 
 # need to add in betting prices from odds-api and join onto calc'd bets
-## alternative apikey=315ca01b353fcd1cee7799a3957e8c85
 odds_url <- paste0("https://api.the-odds-api.com/v4/sports/baseball_mlb/odds/?apiKey=",api_key, "&regions=au&markets=h2h,spreads,totals&date=2025-05-18T12:00:00Z")
 odds_sports  <- GET(odds_url)
 print(odds_sports$headers$`x-requests-remaining`)
@@ -731,16 +675,9 @@ bets_total_final <- b2 %>%
            max_home, max_away, home_h2h, away_h2h, home_TAB, away_TAB, home_pointsbet, away_pointsbet,
            home_sportsbet, away_sportsbet, home_unibet, away_unibet)
 
-write.csv(bets_total_final,paste0("C:/Users/Owen/OneDrive/RGit/Baseball/h2h_preds/baseball_h2h_",day1,"_bets_data.csv"))
-write.csv(od1, paste0("C:/Users/Owen/OneDrive/Owen/Odds/MLB/upcoming_games_",day1,"_odds.csv"))
+#write.csv(bets_total_final,paste0("C:/Users/Owen/OneDrive/RGit/Baseball/h2h_preds/baseball_h2h_",day1,"_bets_data.csv"))
+#write.csv(od1, paste0("C:/Users/Owen/OneDrive/Owen/Odds/MLB/upcoming_games_",day1,"_odds.csv"))
 
-
-# Install necessary packages if you haven't already
-# install.packages("httr")
-# install.packages("jsonlite")
-# install.packages("dplyr")
-# install.packages("purrr")
-# install.packages("lubridate") # For date manipulation
 
 library(httr)
 library(jsonlite)
@@ -815,11 +752,6 @@ get_schedule_mlb_r <- function(start_date, end_date = start_date) {
     return(data.frame())
   }
 }
-
-# Example usage:
-# Fetch data for a single day (e.g., today)
-#games_today <- get_schedule_mlb_r(Sys.Date())
-# print(head(games_today))
 
 # Fetch data for a date range (e.g., three days in September 2023)
 games_range <- get_schedule_mlb_r("2025-03-01", "2025-09-30")
@@ -1578,11 +1510,6 @@ calculate_metrics <- function(results, n_simulations = 10000) {
   return(metrics)
 }
 
-# Matchup team and pitcher names
-home_team_name <- "Texas Rangers"
-away_team_name <- "Atlanta Braves"
-home_pitcher_name <- "Kumar Rocker"
-away_pitcher_name <- "Grant Holmes"
 
 # building dataframe to pass each team and pitcher name to the simulation
 today_games <- bets %>% transmute(
@@ -1591,16 +1518,6 @@ today_games <- bets %>% transmute(
   home_pitcher = ifelse(is.na(home_pitcher), "Unknown", home_pitcher),
   away_pitcher = ifelse(is.na(away_pitcher), "Unknown", away_pitcher)
 )
-
-# Simulate matchups with extra innings
-#simulated_games <- simulate_full_game(home_team_name, away_team_name, home_pitcher_name, away_pitcher_name, params, team_ids, pitcher_ids, n_simulations = 5000)
-
-# Calculate metrics
-#metrics <- calculate_metrics(simulated_games, n_simulations)
-
-# Print metrics
-#print(metrics)
-
 
 # take today's games and simulate them and then calculate the petrics and pivot them so each metrics comes out as a row
 ## want to have todays games and then be able to join the metrics with them
